@@ -1,0 +1,35 @@
+PRAGMA foreign_keys=ON;
+PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS users(
+ id INTEGER PRIMARY KEY, login TEXT UNIQUE, name TEXT NOT NULL,
+ city TEXT NOT NULL, salt TEXT, password_hash TEXT, avatar TEXT DEFAULT '{"preset":1}'
+);
+CREATE TABLE IF NOT EXISTS sessions(
+ token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users, expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS jobs(
+ id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users,
+ name TEXT NOT NULL, city TEXT NOT NULL, address TEXT NOT NULL,
+ description TEXT NOT NULL, reward INTEGER NOT NULL CHECK(reward>=0),
+ created TEXT DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS threads(
+ id INTEGER PRIMARY KEY, job INTEGER NOT NULL REFERENCES jobs,
+ guest INTEGER NOT NULL REFERENCES users, UNIQUE(job,guest)
+);
+CREATE TABLE IF NOT EXISTS messages(
+ id INTEGER PRIMARY KEY, thread INTEGER NOT NULL REFERENCES threads,
+ sender INTEGER NOT NULL REFERENCES users, body TEXT NOT NULL, sent INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS conversation ON messages(thread,id);
+CREATE INDEX IF NOT EXISTS by_owner ON jobs(owner);
+CREATE INDEX IF NOT EXISTS by_guest ON threads(guest);
+CREATE TABLE IF NOT EXISTS payments(
+ job INTEGER PRIMARY KEY REFERENCES jobs,
+ request_id TEXT NOT NULL UNIQUE,
+ recipient INTEGER REFERENCES users,
+ reserved_at INTEGER NOT NULL,
+ paid_at INTEGER,
+ CHECK((recipient IS NULL)=(paid_at IS NULL))
+);
+CREATE INDEX IF NOT EXISTS credits ON payments(recipient);
